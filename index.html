@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Full-Stack | Command Center Voyage</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/TextPlugin.min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;800&family=Space+Mono&display=swap');
+
+        :root { --accent: #a855f7; --bg: #02000a; --glass: rgba(168, 85, 247, 0.05); }
+        
+        body, html { 
+            margin: 0; padding: 0; background: var(--bg); color: white; 
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            overflow-x: hidden; width: 100%; height: auto;
+        }
+
+        #status-bar {
+            position: fixed; bottom: 0; left: 0; width: 100%; height: 40px;
+            background: rgba(5, 0, 15, 0.95); border-top: 1px solid rgba(168, 85, 247, 0.3);
+            z-index: 1000; display: none; align-items: center; justify-content: space-between;
+            padding: 0 20px; box-sizing: border-box; font-family: 'Space Mono'; font-size: 10px;
+            color: var(--accent); letter-spacing: 1px;
+        }
+
+        #progress-line { height: 2px; background: var(--accent); position: absolute; top: -1px; left: 0; width: 0%; box-shadow: 0 0 15px var(--accent); transition: width 0.1s ease-out; }
+
+        #audio-gate {
+            position: fixed; inset: 0; background: var(--bg); z-index: 10000;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+        }
+
+        #star-canvas { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+        .vessel { position: relative; z-index: 10; display: none; width: 100%; }
+        
+        .scene { height: 100vh; width: 100%; display: flex; justify-content: center; align-items: center; perspective: 1500px; position: relative; overflow: hidden; }
+        .scroll-item { opacity: 0; position: absolute; will-change: transform, opacity; text-align: center; width: 85%; max-width: 900px; }
+        
+        .wireframe { position: absolute; border: 1px solid var(--accent); opacity: 0.12; z-index: -1; animation: spin 25s linear infinite; }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+        .card { background: var(--glass); backdrop-filter: blur(35px); padding: 45px; border-radius: 40px; border: 1px solid rgba(168, 85, 247, 0.2); text-align: left; }
+        .hero-text { font-size: clamp(3rem, 12vw, 9rem); font-weight: 800; line-height: 0.8; letter-spacing: -5px; }
+        .tag { font-family: 'Space Mono'; color: var(--accent); font-size: 11px; letter-spacing: 3px; display: block; margin-bottom: 12px; }
+
+        .profile-img { width: 110px; height: 110px; border-radius: 50%; border: 2px solid var(--accent); margin-bottom: 20px; object-fit: cover; filter: grayscale(100%); transition: 0.8s; }
+        .scene-active .profile-img { filter: grayscale(0%); box-shadow: 0 0 30px var(--accent); }
+        
+        .skill-bar { margin: 15px 0; }
+        .skill-track { width: 100%; height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px; overflow: hidden; }
+        .skill-fill { height: 100%; background: var(--accent); width: 0%; box-shadow: 0 0 10px var(--accent); }
+
+        .btn-init { background: none; border: 1px solid var(--accent); color: var(--accent); padding: 18px 50px; font-family: 'Space Mono'; cursor: pointer; letter-spacing: 2px; transition: 0.3s; }
+        .btn-init:hover { background: var(--accent); color: white; box-shadow: 0 0 20px var(--accent); }
+
+        /* SOCIAL LINKS STYLING */
+        .social-array { display: flex; gap: 30px; justify-content: center; margin-top: 40px; }
+        .social-link { font-family: 'Space Mono'; color: white; text-decoration: none; font-size: 12px; letter-spacing: 2px; opacity: 0.6; transition: 0.3s; border-bottom: 1px solid transparent; }
+        .social-link:hover { opacity: 1; color: var(--accent); border-bottom: 1px solid var(--accent); }
+
+        .project-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 25px; font-size: 12px; font-family: 'Space Mono'; color: #777; }
+    </style>
+</head>
+<body>
+
+    <div id="status-bar">
+        <div id="progress-line"></div>
+        <div>[ STATUS: PILOT_IDENTIFIED ]</div>
+        <div style="display: flex; gap: 20px;">
+            <div>SYNC: <span id="scroll-pct">0</span>%</div>
+            <div id="clock">00:00:00</div>
+        </div>
+    </div>
+
+    <div id="audio-gate">
+        <div style="font-family:'Space Mono'; color:var(--accent); margin-bottom: 20px; opacity: 0.6;">SYSTEM_READY_V3.2.0</div>
+        <button class="btn-init" onclick="startExperience()">ENGAGE CORE</button>
+    </div>
+
+    <canvas id="star-canvas"></canvas>
+
+    <div class="vessel" id="main">
+        <section class="scene">
+            <div class="scroll-item hero-text">SPATIAL<br><span style="color:var(--accent)">ARCHITECT</span></div>
+            <div class="wireframe scroll-item" style="width: 450px; height: 450px; border-radius: 50%;"></div>
+        </section>
+
+        <section class="scene" id="about-trigger">
+            <div class="scroll-item card">
+                <span class="tag">// BIOLOGICAL_PROFILE</span>
+                <img src="YOUR_IMAGE_URL.jpg" alt="The Pilot" class="profile-img">
+                <h2 style="font-size: 2.2rem; margin-top: 0;">The Pilot.</h2>
+                <p id="about-text" style="font-size: 1rem; line-height: 1.6; color: #ccd6f6; min-height: 80px; font-family: 'Space Mono';"></p>
+                <div class="skill-bar">
+                    <div class="tag" style="font-size: 9px;">FRONTEND_STABILITY</div>
+                    <div class="skill-track"><div class="skill-fill skill-anim" data-width="95%"></div></div>
+                </div>
+                <div class="skill-bar">
+                    <div class="tag" style="font-size: 9px;">BACKEND_LOGIC</div>
+                    <div class="skill-track"><div class="skill-fill skill-anim" data-width="88%"></div></div>
+                </div>
+            </div>
+        </section>
+
+        <section class="scene">
+            <div class="scroll-item card">
+                <span class="tag">// CORE_PHILOSOPHY</span>
+                <h2 style="font-size: 2.5rem; margin-top: 0;">Beyond the Pixel.</h2>
+                <p style="font-size: 1.2rem; line-height: 1.6; color: #ccd6f6;">I architect digital systems that harmonize complex backend logic with cinematic frontend storytelling.</p>
+            </div>
+        </section>
+
+        <section class="scene">
+            <div class="scroll-item card" style="border-left: 4px solid var(--accent);">
+                <span class="tag">// FEEDBACK_TRANSMISSION</span>
+                <p style="font-style: italic; font-size: 1.5rem; margin: 0;">"The bridge between vision and a functional, cinematic reality. Pure engineering excellence."</p>
+                <p style="text-align: right; color: var(--accent); margin-top: 20px; font-family: 'Space Mono';">— NEXUS_LABS</p>
+            </div>
+        </section>
+
+        <section class="scene">
+            <div class="scroll-item">
+                <span class="tag">// RESOURCE_ALLOCATION</span>
+                <div style="display: flex; gap: 20px; justify-content: center; flex-wrap: wrap;">
+                    <div class="card" style="padding: 25px; flex: 1; min-width: 240px;">
+                        <h4 style="color:var(--accent); margin:0; font-family:'Space Mono';">CORE_ENGINE</h4>
+                        <p style="font-size: 14px;">React, Next.js, Node.js, PostgreSQL</p>
+                    </div>
+                    <div class="card" style="padding: 25px; flex: 1; min-width: 240px;">
+                        <h4 style="color:var(--accent); margin:0; font-family:'Space Mono';">VISUAL_DRIVE</h4>
+                        <p style="font-size: 14px;">GSAP, Three.js, Canvas</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="scene">
+            <div class="scroll-item">
+                <span class="tag">// DEPLOYMENT_01</span>
+                <div class="card" style="padding: 25px; text-align:center;">
+                    <img src="https://assets.videomaker.com/2024/01/rkVy0rLf-Netflix.png" style="width:100%; border-radius:20px;">
+                    <h2 style="margin: 20px 0 10px 0;">Cinematic Stream Engine</h2>
+                </div>
+            </div>
+        </section>
+
+        <section class="scene">
+            <div class="scroll-item">
+                <span class="tag">// DEPLOYMENT_02</span>
+                <div class="card">
+                    <h2 style="font-size: 2.5rem; color: var(--accent);">Interactive Mines</h2>
+                    <p>Logic-heavy strategy engine with procedural generation.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="scene">
+            <div class="scroll-item">
+                <span class="tag">// FINAL_TRANSMISSION</span>
+                <h2 style="font-size: 4.5rem; margin-bottom: 20px;">Let's Build.</h2>
+                <a href="mailto:hello@dev.com" class="btn-init" style="text-decoration:none">SIGNAL_START</a>
+                
+                <div class="social-array">
+                    <a href="#" class="social-link">GITHUB</a>
+                    <a href="#" class="social-link">LINKEDIN</a>
+                    <a href="#" class="social-link">TWITTER</a>
+                    <a href="#" class="social-link">DRIBBBLE</a>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        let mainOsc, mainGain, warp = 0;
+
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('clock').innerText = now.getHours().toString().padStart(2, '0') + ":" + now.getMinutes().toString().padStart(2, '0') + ":" + now.getSeconds().toString().padStart(2, '0');
+        }
+        setInterval(updateClock, 1000);
+
+        function startExperience() {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            mainOsc = audioCtx.createOscillator();
+            mainGain = audioCtx.createGain();
+            mainOsc.frequency.setValueAtTime(60, audioCtx.currentTime);
+            mainGain.gain.setValueAtTime(0.04, audioCtx.currentTime);
+            mainOsc.connect(mainGain).connect(audioCtx.destination);
+            mainOsc.start();
+
+            document.getElementById('audio-gate').style.display = 'none';
+            document.getElementById('main').style.display = 'block';
+            document.getElementById('status-bar').style.display = 'flex';
+            initAnimations();
+            initStars();
+            drawStars();
+        }
+
+        const canvas = document.getElementById('star-canvas');
+        const ctx = canvas.getContext('2d');
+        let stars = [];
+        function initStars() {
+            canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+            stars = [];
+            for(let i=0; i<300; i++) stars.push({ x: Math.random()*canvas.width, y: Math.random()*canvas.height, z: Math.random()*canvas.width });
+        }
+        function drawStars() {
+            ctx.fillStyle = "#02000a"; ctx.fillRect(0,0,canvas.width, canvas.height);
+            stars.forEach(s => {
+                let x = (s.x - canvas.width/2) * (canvas.width/s.z) + canvas.width/2;
+                let y = (s.y - canvas.height/2) * (canvas.width/s.z) + canvas.height/2;
+                let sz = (1 - s.z/canvas.width) * 2;
+                ctx.fillStyle = `rgba(168, 85, 247, ${1 - s.z/canvas.width})`;
+                ctx.beginPath(); ctx.arc(x, y + (warp * 15), sz, 0, Math.PI*2); ctx.fill();
+                s.z -= (1 + warp); if(s.z <= 0) s.z = canvas.width;
+            });
+            requestAnimationFrame(drawStars);
+        }
+
+        function initAnimations() {
+            gsap.registerPlugin(ScrollTrigger, TextPlugin);
+
+            ScrollTrigger.create({
+                trigger: "body", start: "top top", end: "bottom bottom",
+                onUpdate: (self) => { 
+                    warp = self.getVelocity() / 300;
+                    let pct = Math.floor(self.progress * 100);
+                    document.getElementById('scroll-pct').innerText = pct;
+                    document.getElementById('progress-line').style.width = pct + "%";
+                }
+            });
+
+            document.querySelectorAll('.scroll-item').forEach((item) => {
+                gsap.timeline({
+                    scrollTrigger: { trigger: item.parentElement, start: "top bottom", end: "bottom top", scrub: 1.2 }
+                })
+                .fromTo(item, { opacity: 0, z: -1500, scale: 0.5 }, { opacity: 1, z: 200, scale: 1 })
+                .to(item, { opacity: 0, z: 1500, scale: 1.5 }, "+=0.2");
+            });
+
+            ScrollTrigger.create({
+                trigger: "#about-trigger",
+                start: "top center",
+                onEnter: () => {
+                    document.getElementById('about-trigger').classList.add('scene-active');
+                    gsap.to("#about-text", { duration: 2, text: "I architect environments where code transcends logic and becomes an experience. Fuelled by coffee and clean syntax.", ease: "none" });
+                    gsap.to(".skill-anim", { width: (i, el) => el.dataset.width, duration: 1.5, stagger: 0.2 });
+                }
+            });
+        }
+    </script>
+</body>
+</html>
